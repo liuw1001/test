@@ -22,10 +22,12 @@ export default function Home() {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<Point | null>(null);
+  const startTimeRef = useRef<number | null>(null); // Added startTimeRef
 
   const [lineWidth, setLineWidth] = useState(8);
   const [brushColor, setBrushColor] = useState("#2c1d12");
   const [status, setStatus] = useState("开始画吧，AI 会尝试猜你画的是什么。");
+  const [drawingTime, setDrawingTime] = useState(0); // Added drawingTime state
   const [guessResult, setGuessResult] = useState<GuessResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [prompt, setPrompt] = useState(PROMPTS[0]);
@@ -95,6 +97,7 @@ export default function Home() {
 
     drawingRef.current = true;
     lastPointRef.current = point;
+    startTimeRef.current = Date.now(); // Start timer
     canvas.setPointerCapture(event.pointerId);
 
     context.beginPath();
@@ -132,6 +135,12 @@ export default function Home() {
     }
     drawingRef.current = false;
     lastPointRef.current = null;
+
+    if (startTimeRef.current) { // Calculate and update drawing time
+      const duration = (Date.now() - startTimeRef.current) / 1000; // in seconds
+      setDrawingTime((prevTime) => prevTime + duration);
+    }
+    startTimeRef.current = null;
   };
 
   const clearCanvas = () => {
@@ -146,11 +155,13 @@ export default function Home() {
     context.fillRect(0, 0, canvas.width, canvas.height);
     setGuessResult(null);
     setStatus("画布已清空，重新开始吧。");
+    setDrawingTime(0); // Reset drawing time
   };
 
   const randomPrompt = () => {
     const nextPrompt = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
     setPrompt(nextPrompt);
+    setDrawingTime(0); // Reset drawing time
   };
 
   const handleGuess = async () => {
@@ -218,6 +229,9 @@ export default function Home() {
               <h2>自由作画区</h2>
             </div>
             <div className="topbar-actions">
+              <div className="drawing-time">
+                作画时长：{drawingTime.toFixed(1)} 秒
+              </div>
               <button type="button" className="ghost-button" onClick={clearCanvas}>
                 清空
               </button>
